@@ -1,3 +1,6 @@
+import Navigation from "./Navigation";
+import "./globals.css";
+
 export const metadata = {
   title: "EDGE-AI",
   description: "Trading analysis for crypto and gold-backed tokens.",
@@ -6,7 +9,10 @@ export const metadata = {
 export default function RootLayout({ children }) {
   return (
     <html lang="en">
-      <body>{children}</body>
+      <body>
+        <Navigation />
+        {children}
+      </body>
     </html>
   );
 }

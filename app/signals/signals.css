@@ -1,0 +1,109 @@
+.signals-page {
+  min-height: 100vh;
+  background: #080d0a;
+  color: #edf6ef;
+  padding: 28px 16px 48px;
+}
+
+.signals-container {
+  max-width: 960px;
+  margin: 0 auto;
+}
+
+.signals-back {
+  color: #78e6a0;
+  text-decoration: none;
+}
+
+.signals-page h1 {
+  margin: 24px 0 10px;
+}
+
+.signals-intro,
+.signals-note,
+.signals-disclaimer {
+  color: #b5c8ba;
+  line-height: 1.6;
+}
+
+.signals-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  align-items: end;
+  margin: 24px 0;
+}
+
+.signals-controls label {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex: 1 1 200px;
+  color: #cce0d0;
+}
+
+.signals-controls select,
+.signals-controls button {
+  min-height: 46px;
+  border-radius: 10px;
+  padding: 10px 12px;
+  font: inherit;
+}
+
+.signals-controls select {
+  background: #111c15;
+  border: 1px solid #395341;
+  color: #edf6ef;
+}
+
+.signals-controls button {
+  background: #53d780;
+  border: 0;
+  color: #07120a;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.signals-controls button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.signals-card {
+  background: #101a13;
+  border: 1px solid #284b32;
+  border-radius: 14px;
+  padding: 20px;
+  margin-bottom: 16px;
+  overflow-wrap: anywhere;
+}
+
+.signals-card h2,
+.signals-card h3 {
+  margin-top: 0;
+}
+
+.signals-result {
+  border-color: #54c879;
+}
+
+.signals-eyebrow,
+.signals-status {
+  color: #78e6a0;
+  font-weight: 700;
+}
+
+.signals-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 16px;
+}
+
+.signals-grid .signals-card {
+  margin-bottom: 0;
+}
+
+.signals-disclaimer {
+  margin-top: 24px;
+  font-size: 0.9rem;
+}

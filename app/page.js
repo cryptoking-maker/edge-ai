@@ -1,42 +1,37 @@
+import Link from "next/link";
+
 export default function Home() {
   return (
-    <main style={{
-      minHeight: "100vh",
-      background: "#06100c",
-      color: "#ffffff",
-      fontFamily: "Arial, sans-serif",
-      textAlign: "center",
-      padding: "40px 20px"
-    }}>
-      <header style={{
-        color: "#00cf96",
-        fontWeight: "bold",
-        fontSize: "24px",
-        textAlign: "left"
-      }}>
-        EDGE-AI
+    <main>
+      <header>
+        <strong>EDGE-AI</strong>
+        <Link href="/login">
+          <span>Login</span>
+        </Link>
       </header>
 
-      <section style={{ padding: "100px 0 60px" }}>
-        <p style={{ color: "#00cf96", letterSpacing: "3px" }}>
-          YOUR TRADING ANALYSIS
-        </p>
-        <h1 style={{ fontSize: "48px", marginBottom: "20px" }}>
-          Read the Market.<br />
-          <span style={{ color: "#00cf96" }}>Find Your Edge.</span>
+      <section>
+        <p>YOUR TRADING ANALYSIS</p>
+        <h1>
+          Read the Market.
+          <br />
+          Find Your Edge.
         </h1>
-        <p style={{ color: "#a1aab8", lineHeight: "1.6" }}>
+        <p>
           Explore charts, rule-based signals, and estimated liquidity
           levels for BTC, ETH, and PAXG.
         </p>
-        <p style={{ color: "#a1aab8", marginTop: "40px" }}>
-          Login and analysis tools are coming soon.
-        </p>
+
+        <div>
+          <h2>Your market overview</h2>
+          <p>Live charts and analysis tools are coming soon.</p>
+          <p>Scalping · Intraday · Swing</p>
+        </div>
       </section>
 
-      <footer style={{ color: "#a1aab8", fontSize: "14px" }}>
-        For educational purposes only. Not financial advice.
+      <footer>
+        Educational purposes only. Trading involves risk.
       </footer>
     </main>
   );
-                     }
+}

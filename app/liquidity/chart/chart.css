@@ -1,0 +1,67 @@
+.lc-page {
+  min-height: 100vh;
+  padding: 16px;
+  background: #080d0a;
+  color: #edf6ef;
+}
+
+.lc-page a {
+  color: #78e6a0;
+}
+
+.lc-top h1 {
+  font-size: 1.3rem;
+  margin: 14px 0;
+}
+
+.lc-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.lc-buttons button {
+  min-height: 42px;
+  padding: 8px 14px;
+  border: 1px solid #395341;
+  border-radius: 8px;
+  background: #111c15;
+  color: #edf6ef;
+  font: inherit;
+  cursor: pointer;
+}
+
+.lc-buttons button.lc-selected {
+  background: #53d780;
+  border-color: #53d780;
+  color: #07120a;
+  font-weight: 700;
+}
+
+.lc-buttons button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.lc-chart {
+  width: 100%;
+  height: 55vh;
+  min-height: 320px;
+  border: 1px solid #284b32;
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.lc-message {
+  min-height: 24px;
+  margin: 12px 0;
+  color: #c5d4c8;
+  overflow-wrap: anywhere;
+}
+
+.lc-note {
+  color: #b5c8ba;
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
