@@ -12,11 +12,13 @@ export default function Home() {
 
       <section>
         <p>YOUR TRADING ANALYSIS</p>
+
         <h1>
           Read the Market.
           <br />
           Find Your Edge.
         </h1>
+
         <p>
           Explore charts, rule-based signals, and estimated liquidity
           levels for BTC, ETH, and PAXG.
@@ -24,7 +26,7 @@ export default function Home() {
 
         <div>
           <h2>Your market overview</h2>
-          <p>Live charts and analysis tools are coming soon.</p>
+          <p>Explore live charts and experimental analysis tools.</p>
           <p>Scalping · Intraday · Swing</p>
         </div>
       </section>
