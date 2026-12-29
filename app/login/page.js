@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import "./auth.css";
 import { createClient } from "../../lib/supabase";
 
 export default function LoginPage() {

@@ -1,0 +1,22 @@
+/* Content is visible by default, even if JavaScript is unavailable. */
+
+.edge-home .home-section-heading,
+.edge-home .home-feature {
+  opacity: 1;
+  transform: translateY(0);
+  transition: opacity 650ms ease-out, transform 650ms ease-out;
+}
+
+.edge-home .home-reveal-pending {
+  opacity: 0;
+  transform: translateY(28px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .edge-home .home-section-heading,
+  .edge-home .home-feature {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+}

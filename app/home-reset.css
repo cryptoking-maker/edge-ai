@@ -1,0 +1,117 @@
+/* Prevent site-wide section styles from adding unwanted boxes. */
+
+:where(.edge-home) section {
+  max-width: none;
+}
+
+:where(.edge-home) section div {
+  margin-top: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  text-align: inherit;
+}
+
+:where(.edge-home) section div h2 {
+  margin-top: initial;
+}
+
+:where(.edge-home) section div p {
+  color: inherit;
+  line-height: inherit;
+}
+
+:where(.edge-home) section div p:last-child {
+  color: inherit;
+  margin-bottom: initial;
+}
+
+:where(.edge-home) section > p:first-child {
+  letter-spacing: normal;
+  font-weight: normal;
+}
+
+/* Market icons based on the existing Dashboard icons. */
+
+.edge-home .home-coin {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: clamp(17px, 5cqw, 28px);
+  height: clamp(17px, 5cqw, 28px);
+  overflow: hidden;
+  border-radius: 50%;
+  line-height: 1;
+}
+
+.edge-home .home-coin svg {
+  display: block;
+  width: 72%;
+  height: 72%;
+}
+
+.edge-home .home-coin-gold {
+  border: 1.5px solid #ffd500;
+  background: #574000;
+}
+
+.edge-home .home-coin-btc {
+  border: 1.5px solid #ffd079;
+  background: #f7931a;
+  color: white;
+  font-size: clamp(11px, 3.5cqw, 20px);
+  font-weight: 800;
+}
+
+.edge-home .home-coin-eth {
+  border: 1.5px solid #777cff;
+  background: #242aa5;
+}
+
+/* Make the full dashboard illustration fit its wide frame. */
+
+.edge-home .home-mock-dashboard {
+  padding: 3%;
+}
+
+.edge-home .home-mock-dashboard .home-mock-top {
+  padding-bottom: 1.5%;
+}
+
+.edge-home .home-mock-dashboard .home-mock-heading {
+  margin: 1.5% 0;
+  font-size: clamp(9px, 3cqw, 18px);
+}
+
+.edge-home .home-mock-dashboard .home-mock-panel {
+  margin-top: 1.2%;
+  padding: 1.5%;
+}
+
+.edge-home .home-mock-dashboard .home-mock-row {
+  margin-top: 1%;
+  padding: 1%;
+}
+
+.edge-home .home-mock-dashboard .home-mock-tools {
+  margin-top: 1.5%;
+}
+
+.edge-home .home-mock-dashboard .home-mock-tools > span {
+  padding: 1.5%;
+}
+
+.edge-home .home-mock-markets .home-mock-market {
+  margin-top: 2%;
+  padding: 2%;
+}
+
+/* Stack feature descriptions and landscape previews on phones. */
+
+@media (max-width: 700px) {
+  .edge-home .home-feature {
+    grid-template-columns: 1fr;
+  }
+}
