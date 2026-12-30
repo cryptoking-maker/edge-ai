@@ -11,7 +11,7 @@ const INTERVALS = {
   "5m": { bar: "5m", duration: 300_000 },
   "15m": { bar: "15m", duration: 900_000 },
   "1h": { bar: "1H", duration: 3_600_000 },
-  "4h": { bar: "4Hutc", duration: 14_400_000 },
+  "4h": { bar: "4H", duration: 14_400_000 },
   "1d": { bar: "1Dutc", duration: 86_400_000 },
 };
 
