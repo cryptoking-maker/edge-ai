@@ -25,6 +25,17 @@ const CANDLE_COUNT = 1000;
 const PAGE_LIMIT = 100;
 const MAX_PAGES = 12;
 
+// At most one rate-limit retry for the entire API request.
+const DEFAULT_RETRY_DELAY_MS = 2000;
+const MAX_RETRY_DELAY_MS = 3000;
+
+class ProviderBusyError extends Error {
+  constructor() {
+    super("Market-data provider is busy.");
+    this.name = "ProviderBusyError";
+  }
+}
+
 function respond(data, status = 200) {
   return NextResponse.json(data, {
     status,
@@ -32,6 +43,31 @@ function respond(data, status = 200) {
       "Cache-Control": "no-store",
     },
   });
+}
+
+function retryDelay(response) {
+  const value = response.headers?.get("retry-after");
+
+  if (!value) return DEFAULT_RETRY_DELAY_MS;
+
+  const seconds = Number(value);
+
+  if (Number.isFinite(seconds) && seconds >= 0) {
+    return Math.max(DEFAULT_RETRY_DELAY_MS, seconds * 1000);
+  }
+
+  const date = Date.parse(value);
+
+  if (Number.isFinite(date)) {
+    return Math.max(DEFAULT_RETRY_DELAY_MS, date - Date.now());
+  }
+
+  // Don't guess when the provider sent an unreadable retry instruction.
+  return Infinity;
+}
+
+function sleep(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
 function parseCandle(row, duration) {
@@ -102,7 +138,7 @@ function parseCandle(row, duration) {
   };
 }
 
-async function fetchPage(market, bar, after) {
+async function fetchPage(market, bar, after, retryState) {
   const url = new URL(
     "https://www.okx.com/api/v5/market/history-candles"
   );
@@ -115,10 +151,33 @@ async function fetchPage(market, bar, after) {
     url.searchParams.set("after", String(after));
   }
 
-  const response = await fetch(url, {
-    cache: "no-store",
-    signal: AbortSignal.timeout(10000),
-  });
+  async function requestPage() {
+    return fetch(url, {
+      cache: "no-store",
+      signal: AbortSignal.timeout(10000),
+    });
+  }
+
+  let response = await requestPage();
+
+  if (response.status === 429) {
+    const delay = retryDelay(response);
+
+    console.error("OKX market-data HTTP error:", response.status);
+
+    if (retryState.used || delay > MAX_RETRY_DELAY_MS) {
+      throw new ProviderBusyError();
+    }
+
+    retryState.used = true;
+    await sleep(delay);
+    response = await requestPage();
+
+    if (response.status === 429) {
+      console.error("OKX rate limit continued after retry.");
+      throw new ProviderBusyError();
+    }
+  }
 
   if (!response.ok) {
     console.error("OKX market-data HTTP error:", response.status);
@@ -187,9 +246,8 @@ export async function GET(request) {
 
   const market = MARKETS[marketKey];
   const { duration, bar } = INTERVALS[interval];
-
-  // Use one reference time throughout the request.
   const now = Date.now();
+  const retryState = { used: false };
 
   try {
     const completed = [];
@@ -197,7 +255,7 @@ export async function GET(request) {
     let after;
 
     for (let page = 0; page < MAX_PAGES; page++) {
-      const rows = await fetchPage(market, bar, after);
+      const rows = await fetchPage(market, bar, after, retryState);
       const parsed = rows.map((row) => parseCandle(row, duration));
 
       let oldest = Infinity;
@@ -258,7 +316,10 @@ export async function GET(request) {
 
     const latest = selected[selected.length - 1];
 
-    if (now - latest.closeTime > 2 * duration) {
+    // Check freshness after fetching, including any retry delay.
+    const fetchedAt = Date.now();
+
+    if (fetchedAt - latest.closeTime > 2 * duration) {
       return respond(
         { error: "Market data appears to be stale." },
         502
@@ -279,11 +340,21 @@ export async function GET(request) {
       exchange: "OKX",
       market: market.name,
       interval,
-      fetchedAt: new Date(now).toISOString(),
+      fetchedAt: new Date(fetchedAt).toISOString(),
       candleCount: candles.length,
       candles,
     });
   } catch (fetchError) {
+    if (fetchError instanceof ProviderBusyError) {
+      return respond(
+        {
+          error:
+            "The market-data provider is busy. Please wait before trying again.",
+        },
+        503
+      );
+    }
+
     console.error("Market-data request failed:", fetchError);
 
     return respond(
