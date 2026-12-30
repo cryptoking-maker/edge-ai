@@ -7,7 +7,7 @@ const source = fs
   .replace(/^import .*;$/gm, "")
   .replace("export async function GET", "async function GET");
 
-const duration = 60000;
+const duration = 60 * 1000;
 const currentOpen = 1800000000000;
 const fixedNow = currentOpen + 30000;
 
@@ -17,40 +17,70 @@ class TestDate extends Date {
   }
 }
 
-function candle(openTime) {
+function candle(openTime, confirmed = "1") {
   return [
-    openTime,
+    String(openTime),
     "100",
     "110",
     "90",
     "105",
     "12",
-    openTime + duration - 1,
+    "1200",
+    "1200",
+    confirmed,
   ];
-}
-
-function latestBatch() {
-  return Array.from({ length: 1000 }, (_, i) =>
-    candle(currentOpen - (999 - i) * duration)
-  );
 }
 
 let mode = "normal";
 let signedIn = true;
 let calls = [];
 
+function makeRows() {
+  const shift = mode === "stale" ? 5 : 0;
+
+  const rows = Array.from({ length: 1200 }, (_, i) => {
+    const openTime = currentOpen - (i + shift) * duration;
+    return candle(openTime, i === 0 && shift === 0 ? "0" : "1");
+  });
+
+  if (mode === "invalid") {
+    rows[50][2] = "not-a-price";
+  }
+
+  if (mode === "gap") {
+    rows.splice(50, 1);
+  }
+
+  if (mode === "duplicate") {
+    rows[50] = [...rows[49]];
+  }
+
+  if (mode === "misaligned") {
+    rows[50][0] = String(Number(rows[50][0]) + 1);
+  }
+
+  if (mode === "short") {
+    return rows.slice(0, 500);
+  }
+
+  return rows;
+}
+
 const context = {
   URL,
   Date: TestDate,
   AbortSignal,
+
   console: {
     error() {},
   },
+
   NextResponse: {
     json(data, options) {
       return { data, status: options.status };
     },
   },
+
   createServerSupabaseClient: async () => ({
     auth: {
       getUser: async () => ({
@@ -59,138 +89,164 @@ const context = {
       }),
     },
   }),
+
   fetch: async (url) => {
     const parsed = new URL(url);
-    const endTime = parsed.searchParams.get("endTime");
+    const after = parsed.searchParams.get("after");
 
     calls.push({
+      url: parsed.origin + parsed.pathname,
+      instrument: parsed.searchParams.get("instId"),
+      bar: parsed.searchParams.get("bar"),
       limit: parsed.searchParams.get("limit"),
-      endTime,
+      after,
     });
 
-    if (mode === "binance-error") {
+    if (mode === "http-error") {
       return { ok: false, status: 503 };
     }
 
-    if (endTime !== null) {
-      if (mode === "older-error") {
-        return { ok: false, status: 503 };
-      }
+    if (mode === "later-error" && after !== null) {
+      return { ok: false, status: 503 };
+    }
 
-      if (mode === "older-empty") {
-        return {
-          ok: true,
-          json: async () => [],
-        };
-      }
-
+    if (mode === "api-error") {
       return {
         ok: true,
-        json: async () => [
-          candle(currentOpen - 1000 * duration),
-        ],
+        json: async () => ({ code: "50000", data: [] }),
       };
     }
 
-    const batch = latestBatch();
+    const rows = makeRows();
+    const eligible =
+      after === null
+        ? rows
+        : rows.filter((row) => Number(row[0]) < Number(after));
 
-    if (mode === "invalid") {
-      batch[50][2] = "not-a-price";
-    }
+    const page = eligible.slice(0, 100);
 
-    if (mode === "gap") {
-      batch[50] = candle(batch[50][0] - duration);
-    }
-
-    if (mode === "stale") {
-      for (const item of batch) {
-        item[0] -= 5 * duration;
-        item[6] -= 5 * duration;
-      }
+    if (mode === "repeat-page" && after !== null) {
+      return {
+        ok: true,
+        json: async () => ({
+          code: "0",
+          data: rows.slice(0, 100),
+        }),
+      };
     }
 
     return {
       ok: true,
-      json: async () => batch,
+      json: async () => ({
+        code: "0",
+        data: page,
+      }),
     };
   },
 };
 
 const get = vm.runInNewContext(source + "\nGET", context);
 
-const request = {
-  url: "http://localhost/api/market-data?market=btc&interval=1m",
-};
+function request(market = "btc", interval = "1m") {
+  return {
+    url:
+      "http://localhost/api/market-data?" +
+      new URLSearchParams({ market, interval }),
+  };
+}
 
 async function run() {
-  let result = await get(request);
+  let result = await get(request());
 
   assert.equal(result.status, 200);
+  assert.equal(result.data.exchange, "OKX");
+  assert.equal(result.data.market, "BTC/USDT Spot");
+  assert.equal(result.data.interval, "1m");
   assert.equal(result.data.candleCount, 1000);
-  assert.equal(calls.length, 2);
-  assert.equal(calls[0].limit, "1000");
-  assert.equal(calls[1].limit, "1");
+  assert.equal(result.data.candles.length, 1000);
+  assert.equal(calls.length, 11);
+
   assert.equal(
-    Number(calls[1].endTime),
-    currentOpen - 999 * duration - 1
+    calls[0].url,
+    "https://www.okx.com/api/v5/market/history-candles"
+  );
+  assert.equal(calls[0].instrument, "BTC-USDT");
+  assert.equal(calls[0].bar, "1m");
+  assert.equal(calls[0].limit, "100");
+  assert.equal(
+    Number(calls[1].after),
+    currentOpen - 99 * duration
   );
 
-  const first = result.data.candles[0];
-  const last = result.data.candles[999];
-
   assert.equal(
-    Date.parse(first.openTime),
+    Date.parse(result.data.candles[0].openTime),
     currentOpen - 1000 * duration
   );
   assert.equal(
-    Date.parse(last.openTime),
+    Date.parse(result.data.candles[999].openTime),
     currentOpen - duration
   );
+  assert.equal(
+    Date.parse(result.data.candles[999].closeTime),
+    currentOpen - 1
+  );
 
-  console.log("PASS: Older candle fetched and forming candle excluded");
+  console.log(
+    "PASS: OKX pagination returns 1,000 completed candles"
+  );
 
-  mode = "invalid";
   calls = [];
-  result = await get(request);
-  assert.equal(result.status, 502);
-  console.log("PASS: Invalid candle rejected");
+  result = await get(request("eth"));
+  assert.equal(result.status, 200);
+  assert.equal(result.data.market, "ETH/USDT Spot");
+  assert.equal(calls[0].instrument, "ETH-USDT");
+  console.log("PASS: ETH requests the correct instrument");
 
-  mode = "gap";
-  calls = [];
-  result = await get(request);
-  assert.equal(result.status, 502);
-  assert.match(result.data.error, /missing or unordered/);
-  console.log("PASS: Gap or unordered candle rejected");
+  for (const testMode of [
+    "invalid",
+    "gap",
+    "duplicate",
+    "misaligned",
+    "stale",
+    "short",
+    "http-error",
+    "later-error",
+    "api-error",
+    "repeat-page",
+  ]) {
+    mode = testMode;
+    calls = [];
+    result = await get(request());
+    assert.equal(
+      result.status,
+      502,
+      `${testMode} should be rejected`
+    );
+    console.log(`PASS: ${testMode} data rejected`);
+  }
 
-  mode = "stale";
+  mode = "normal";
   calls = [];
-  result = await get(request);
-  assert.equal(result.status, 502);
-  assert.match(result.data.error, /stale/);
-  console.log("PASS: Stale data rejected");
+  result = await get(request("paxg"));
+  assert.equal(result.status, 503);
+  assert.equal(calls.length, 0);
+  console.log("PASS: PAXG unavailable without upstream request");
 
-  mode = "older-empty";
   calls = [];
-  result = await get(request);
-  assert.equal(result.status, 502);
-  assert.match(result.data.error, /not enough/i);
-  console.log("PASS: Insufficient older candles rejected");
+  result = await get(request("invalid"));
+  assert.equal(result.status, 400);
+  assert.equal(calls.length, 0);
+  console.log("PASS: Invalid market rejected");
 
-  mode = "older-error";
   calls = [];
-  result = await get(request);
-  assert.equal(result.status, 502);
-  console.log("PASS: Older-candle request failure handled");
-
-  mode = "binance-error";
-  calls = [];
-  result = await get(request);
-  assert.equal(result.status, 502);
-  console.log("PASS: Initial Binance failure handled");
+  result = await get(request("btc", "invalid"));
+  assert.equal(result.status, 400);
+  assert.equal(calls.length, 0);
+  console.log("PASS: Invalid interval rejected");
 
   signedIn = false;
   calls = [];
-  result = await get(request);
+  result = await get(request());
   assert.equal(result.status, 401);
   assert.equal(calls.length, 0);
   console.log("PASS: Signed-out request rejected before fetching");

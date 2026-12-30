@@ -4,31 +4,26 @@ import { createServerSupabaseClient } from "../../../lib/supabase-server";
 const MARKETS = {
   btc: {
     name: "BTC/USDT Spot",
-    symbol: "BTCUSDT",
-    url: "https://api.binance.com/api/v3/klines",
+    instrument: "BTC-USDT",
   },
   eth: {
     name: "ETH/USDT Spot",
-    symbol: "ETHUSDT",
-    url: "https://api.binance.com/api/v3/klines",
-  },
-  paxg: {
-    name: "PAXG/USDT Perpetual",
-    symbol: "PAXGUSDT",
-    url: "https://fapi.binance.com/fapi/v1/klines",
+    instrument: "ETH-USDT",
   },
 };
 
 const INTERVALS = {
-  "1m": 60 * 1000,
-  "5m": 5 * 60 * 1000,
-  "15m": 15 * 60 * 1000,
-  "1h": 60 * 60 * 1000,
-  "4h": 4 * 60 * 60 * 1000,
-  "1d": 24 * 60 * 60 * 1000,
+  "1m": { duration: 60 * 1000, bar: "1m" },
+  "5m": { duration: 5 * 60 * 1000, bar: "5m" },
+  "15m": { duration: 15 * 60 * 1000, bar: "15m" },
+  "1h": { duration: 60 * 60 * 1000, bar: "1H" },
+  "4h": { duration: 4 * 60 * 60 * 1000, bar: "4H" },
+  "1d": { duration: 24 * 60 * 60 * 1000, bar: "1Dutc" },
 };
 
 const CANDLE_COUNT = 1000;
+const PAGE_LIMIT = 100;
+const MAX_PAGES = 12;
 
 function respond(data, status = 200) {
   return NextResponse.json(data, {
@@ -39,24 +34,33 @@ function respond(data, status = 200) {
   });
 }
 
-function validCandle(candle, duration) {
-  if (!Array.isArray(candle) || candle.length < 7) {
-    return false;
+function parseCandle(row, duration) {
+  if (!Array.isArray(row) || row.length < 9) {
+    throw new Error("Invalid candle format.");
   }
 
-  const openTime = candle[0];
-  const closeTime = candle[6];
+  const [timestamp, open, high, low, close, volume] = row;
+  const confirmation = row[8];
+
+  if (
+    typeof timestamp !== "string" ||
+    !/^\d+$/.test(timestamp) ||
+    (confirmation !== "0" && confirmation !== "1")
+  ) {
+    throw new Error("Invalid candle timestamp or confirmation.");
+  }
+
+  const openTime = Number(timestamp);
 
   if (
     !Number.isSafeInteger(openTime) ||
-    !Number.isSafeInteger(closeTime) ||
     openTime < 0 ||
-    closeTime !== openTime + duration - 1
+    openTime % duration !== 0
   ) {
-    return false;
+    throw new Error("Invalid candle alignment.");
   }
 
-  const values = candle.slice(1, 6);
+  const values = [open, high, low, close, volume];
 
   if (
     values.some(
@@ -66,34 +70,49 @@ function validCandle(candle, duration) {
         !Number.isFinite(Number(value))
     )
   ) {
-    return false;
+    throw new Error("Invalid candle values.");
   }
 
-  const [open, high, low, close, volume] = values.map(Number);
+  const [o, h, l, c, v] = values.map(Number);
 
-  return (
-    open > 0 &&
-    high > 0 &&
-    low > 0 &&
-    close > 0 &&
-    volume >= 0 &&
-    high >= low &&
-    high >= open &&
-    high >= close &&
-    low <= open &&
-    low <= close
-  );
+  if (
+    o <= 0 ||
+    h <= 0 ||
+    l <= 0 ||
+    c <= 0 ||
+    v < 0 ||
+    h < l ||
+    h < o ||
+    h < c ||
+    l > o ||
+    l > c
+  ) {
+    throw new Error("Invalid OHLCV values.");
+  }
+
+  return {
+    openTime,
+    closeTime: openTime + duration - 1,
+    open,
+    high,
+    low,
+    close,
+    volume,
+    confirmed: confirmation === "1",
+  };
 }
 
-async function fetchCandles(market, interval, limit, endTime) {
-  const url = new URL(market.url);
+async function fetchPage(market, bar, after) {
+  const url = new URL(
+    "https://www.okx.com/api/v5/market/history-candles"
+  );
 
-  url.searchParams.set("symbol", market.symbol);
-  url.searchParams.set("interval", interval);
-  url.searchParams.set("limit", String(limit));
+  url.searchParams.set("instId", market.instrument);
+  url.searchParams.set("bar", bar);
+  url.searchParams.set("limit", String(PAGE_LIMIT));
 
-  if (endTime !== undefined) {
-    url.searchParams.set("endTime", String(endTime));
+  if (after !== undefined) {
+    url.searchParams.set("after", String(after));
   }
 
   const response = await fetch(url, {
@@ -102,11 +121,22 @@ async function fetchCandles(market, interval, limit, endTime) {
   });
 
   if (!response.ok) {
-    console.error("Binance market-data error:", response.status);
-    throw new Error("Binance request failed");
+    console.error("OKX market-data HTTP error:", response.status);
+    throw new Error("OKX request failed.");
   }
 
-  return response.json();
+  const body = await response.json();
+
+  if (
+    body?.code !== "0" ||
+    !Array.isArray(body.data) ||
+    body.data.length === 0
+  ) {
+    console.error("OKX returned an invalid market-data response.");
+    throw new Error("Invalid OKX response.");
+  }
+
+  return body.data;
 }
 
 export async function GET(request) {
@@ -124,6 +154,13 @@ export async function GET(request) {
   const { searchParams } = new URL(request.url);
   const marketKey = searchParams.get("market");
   const interval = searchParams.get("interval");
+
+  if (marketKey === "paxg") {
+    return respond(
+      { error: "PAXG market data is temporarily unavailable." },
+      503
+    );
+  }
 
   if (
     !marketKey ||
@@ -149,102 +186,97 @@ export async function GET(request) {
   }
 
   const market = MARKETS[marketKey];
-  const duration = INTERVALS[interval];
+  const { duration, bar } = INTERVALS[interval];
+
+  // Use one reference time throughout the request.
+  const now = Date.now();
 
   try {
-    const latest = await fetchCandles(
-      market,
-      interval,
-      CANDLE_COUNT
-    );
+    const completed = [];
+    const seen = new Set();
+    let after;
 
-    if (
-      !Array.isArray(latest) ||
-      latest.length === 0 ||
-      latest.some((candle) => !validCandle(candle, duration))
-    ) {
-      return respond(
-        { error: "Market data contains invalid candles." },
-        502
-      );
-    }
+    for (let page = 0; page < MAX_PAGES; page++) {
+      const rows = await fetchPage(market, bar, after);
+      const parsed = rows.map((row) => parseCandle(row, duration));
 
-    const now = Date.now();
+      let oldest = Infinity;
 
-    let completed = latest.filter((candle) => candle[6] < now);
-
-    // Fetch older candles if the latest batch includes a forming candle.
-    if (completed.length < CANDLE_COUNT) {
-      const needed = CANDLE_COUNT - completed.length;
-      const oldestOpenTime = latest[0][0];
-
-      if (oldestOpenTime > 0) {
-        const older = await fetchCandles(
-          market,
-          interval,
-          needed,
-          oldestOpenTime - 1
-        );
-
-        if (
-          !Array.isArray(older) ||
-          older.some((candle) => !validCandle(candle, duration))
-        ) {
-          return respond(
-            { error: "Older market data contains invalid candles." },
-            502
-          );
+      for (const candle of parsed) {
+        if (seen.has(candle.openTime)) {
+          throw new Error("Duplicate candle timestamp.");
         }
 
-        completed = [
-          ...older.filter((candle) => candle[6] < now),
-          ...completed,
-        ];
+        if (after !== undefined && candle.openTime >= after) {
+          throw new Error("Invalid pagination order.");
+        }
+
+        seen.add(candle.openTime);
+        oldest = Math.min(oldest, candle.openTime);
+
+        if (
+          candle.confirmed &&
+          candle.openTime + duration <= now
+        ) {
+          completed.push(candle);
+        }
       }
+
+      if (!Number.isFinite(oldest)) {
+        throw new Error("Could not paginate market data.");
+      }
+
+      if (completed.length >= CANDLE_COUNT) {
+        break;
+      }
+
+      after = oldest;
     }
 
-    completed = completed.slice(-CANDLE_COUNT);
+    completed.sort((a, b) => a.openTime - b.openTime);
 
-    if (completed.length !== CANDLE_COUNT) {
+    const selected = completed.slice(-CANDLE_COUNT);
+
+    if (selected.length !== CANDLE_COUNT) {
       return respond(
         { error: "Not enough completed candles are available." },
         502
       );
     }
 
-    for (let i = 1; i < completed.length; i++) {
-      if (completed[i][0] - completed[i - 1][0] !== duration) {
+    for (let i = 1; i < selected.length; i++) {
+      if (
+        selected[i].openTime - selected[i - 1].openTime !==
+        duration
+      ) {
         return respond(
-          {
-            error:
-              "Market data contains missing or unordered intervals.",
-          },
+          { error: "Market data contains missing intervals." },
           502
         );
       }
     }
 
-    const latestCloseTime = completed[completed.length - 1][6];
+    const latest = selected[selected.length - 1];
 
-    if (now - latestCloseTime > 2 * duration) {
+    if (now - latest.closeTime > 2 * duration) {
       return respond(
         { error: "Market data appears to be stale." },
         502
       );
     }
 
-    const candles = completed.map((candle) => ({
-      openTime: new Date(candle[0]).toISOString(),
-      open: candle[1],
-      high: candle[2],
-      low: candle[3],
-      close: candle[4],
-      volume: candle[5],
-      closeTime: new Date(candle[6]).toISOString(),
+    const candles = selected.map((candle) => ({
+      openTime: new Date(candle.openTime).toISOString(),
+      open: candle.open,
+      high: candle.high,
+      low: candle.low,
+      close: candle.close,
+      volume: candle.volume,
+      closeTime: new Date(candle.closeTime).toISOString(),
     }));
 
     return respond({
-      exchange: "Binance",
+      exchange: "OKX",
       market: market.name,
       interval,
       fetchedAt: new Date(now).toISOString(),
@@ -255,7 +287,7 @@ export async function GET(request) {
     console.error("Market-data request failed:", fetchError);
 
     return respond(
-      { error: "Could not fetch market data. Please try again later." },
+      { error: "Could not fetch valid market data. Please try again later." },
       502
     );
   }
