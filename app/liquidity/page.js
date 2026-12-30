@@ -6,22 +6,23 @@ const markets = [
     key: "btc",
     symbol: "BTC/USDT",
     badge: "Spot",
-    description: "Bitcoin · Binance Spot",
+    description: "Bitcoin · OKX Spot",
     name: "BTC",
   },
   {
     key: "eth",
     symbol: "ETH/USDT",
     badge: "Spot",
-    description: "Ethereum · Binance Spot",
+    description: "Ethereum · OKX Spot",
     name: "ETH",
   },
   {
     key: "paxg",
     symbol: "PAXG/USDT",
     badge: "Perpetual",
-    description: "PAX Gold · Binance Perpetual",
+    description: "PAX Gold · Temporarily unavailable",
     name: "PAXG",
+    unavailable: true,
   },
 ];
 
@@ -137,20 +138,24 @@ export default function LiquidityPage() {
                   <p>{market.description}</p>
                 </div>
 
-                <Link
-                  href={`/liquidity/chart?market=${market.key}`}
-                  className="liq-chart-button"
-                  aria-label={`Open ${market.symbol} ${market.badge} liquidity chart`}
-                >
-                  Open Liquidity Chart <span aria-hidden="true">→</span>
-                </Link>
+                {!market.unavailable && (
+                  <Link
+                    href={`/liquidity/chart?market=${market.key}`}
+                    className="liq-chart-button"
+                    aria-label={`Open ${market.symbol} ${market.badge} liquidity chart`}
+                  >
+                    Open Liquidity Chart <span aria-hidden="true">→</span>
+                  </Link>
+                )}
               </div>
 
               <div className="liq-card-footer">
                 <span className="liq-info-icon" aria-hidden="true">
                   i
                 </span>
-                Explore estimated levels for {market.name}
+                {market.unavailable
+                  ? "PAXG market data is temporarily unavailable"
+                  : `Explore estimated levels for ${market.name}`}
               </div>
             </article>
           ))}
@@ -168,8 +173,8 @@ export default function LiquidityPage() {
 
         <p className="liq-disclaimer">
           Levels are experimental estimates from candle data, not actual
-          order or liquidation data. PAXG/USDT is a perpetual market, not
-          spot gold; perpetual trading involves additional risks.
+          order or liquidation data. PAXG/USDT perpetual is not spot gold;
+          perpetual trading involves additional risks. USDT is not USD.
         </p>
       </div>
     </main>
