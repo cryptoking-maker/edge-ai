@@ -122,7 +122,15 @@ async function fetchCandles(market, interval, signal) {
     );
   }
 
+  const expectedMarket = {
+    btc: "BTC/USDT Spot",
+    eth: "ETH/USDT Spot",
+  }[market];
+
   if (
+    data.exchange !== "OKX" ||
+    !expectedMarket ||
+    data.market !== expectedMarket ||
     data.interval !== interval ||
     data.candleCount !== 1000 ||
     !Array.isArray(data.candles) ||
@@ -355,6 +363,9 @@ export default function LiquidityChart({ market, marketName }) {
           )
         );
 
+        if (datasets[0].exchange !== datasets[1].exchange) {
+          throw new Error("Timeframe data sources do not match.");
+        }
         const chartData = datasets.find(
           (data) => data.interval === interval
         );
@@ -433,7 +444,6 @@ export default function LiquidityChart({ market, marketName }) {
   }, [market, style, interval, refresh]);
 
   function chooseStyle(nextStyle) {
-    if (market === "paxg" && nextStyle === "swing") return;
 
     setStyle(nextStyle);
     setInterval(styles[nextStyle].intervals[0]);
@@ -476,19 +486,12 @@ export default function LiquidityChart({ market, marketName }) {
             type="button"
             className={style === key ? "lc-selected" : ""}
             onClick={() => chooseStyle(key)}
-            disabled={market === "paxg" && key === "swing"}
           >
             {item.name}
           </button>
         ))}
       </div>
 
-      {market === "paxg" && (
-        <p className="lc-note">
-          PAXG swing is unavailable: fewer than 1,000 completed daily
-          candles are available.
-        </p>
-      )}
 
       {style && (
         <>

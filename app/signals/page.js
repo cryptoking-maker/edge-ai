@@ -44,16 +44,18 @@ function formatTime(value) {
 
   if (Number.isNaN(date.getTime())) return "Unavailable";
 
-  return new Intl.DateTimeFormat("en-GB", {
-    timeZone: "Asia/Kolkata",
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-    second: "2-digit",
-    hour12: false,
-  }).format(date) + " IST";
+  return (
+    new Intl.DateTimeFormat("en-GB", {
+      timeZone: "Asia/Kolkata",
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit",
+      hour12: false,
+    }).format(date) + " IST"
+  );
 }
 
 async function getTimeframe(market, interval, signal) {
@@ -74,23 +76,32 @@ async function getTimeframe(market, interval, signal) {
 
   if (!response.ok) {
     if (response.status === 401) {
-      throw new Error("Your session may have expired. Please log in again.");
+      throw new Error(
+        "Your session may have expired. Please log in again."
+      );
     }
 
-    throw new Error(data.error || `Could not load ${interval} market data.`);
+    throw new Error(
+      data.error || `Could not load ${interval} market data.`
+    );
   }
 
   if (
+    data.exchange !== "OKX" ||
+    data.market !== markets[market] ||
     data.interval !== interval ||
     data.candleCount !== 1000 ||
     !Array.isArray(data.candles) ||
     data.candles.length !== 1000
   ) {
-    throw new Error(`Incomplete ${interval} market data.`);
+    throw new Error(
+      `Invalid or incomplete ${interval} market data.`
+    );
   }
 
   return {
     interval,
+    exchange: data.exchange,
     fetchedAt: data.fetchedAt,
     candleCount: data.candleCount,
     result: analyzeTimeframe(data.candles),
@@ -101,6 +112,7 @@ export default function SignalsPage() {
   const [market, setMarket] = useState("btc");
   const [style, setStyle] = useState("scalping");
   const [refresh, setRefresh] = useState(0);
+
   const [state, setState] = useState({
     key: "",
     loading: true,
@@ -110,14 +122,15 @@ export default function SignalsPage() {
   });
 
   const selectionKey = `${market}-${style}-${refresh}`;
-  const skipped = market === "paxg" && style === "swing";
+  const skipped = market === "paxg";
 
   useEffect(() => {
     const controller = new AbortController();
     let cancelled = false;
+
     const key = `${market}-${style}-${refresh}`;
 
-    if (market === "paxg" && style === "swing") {
+    if (market === "paxg") {
       setState({
         key,
         loading: false,
@@ -149,6 +162,10 @@ export default function SignalsPage() {
             getTimeframe(market, interval, controller.signal)
           )
         );
+
+        if (readings[0].exchange !== readings[1].exchange) {
+          throw new Error("Timeframe data sources do not match.");
+        }
 
         const combined = compareTimeframes(
           readings[0].result,
@@ -189,8 +206,13 @@ export default function SignalsPage() {
 
   const isCurrent = state.key === selectionKey;
   const loading = !skipped && (!isCurrent || state.loading);
+
   const showResults =
-    isCurrent && !loading && state.readings && state.combined;
+    !skipped &&
+    isCurrent &&
+    !loading &&
+    state.readings &&
+    state.combined;
 
   return (
     <main className="signals-page">
@@ -202,8 +224,9 @@ export default function SignalsPage() {
         <h1>Signals</h1>
 
         <p className="signals-intro">
-          Experimental rule-based analysis using completed Binance candles.
-          This is not financial advice or a guaranteed trading signal.
+          Experimental rule-based analysis using completed OKX spot
+          candles for BTC/USDT and ETH/USDT. This is not financial
+          advice or a guaranteed trading signal.
         </p>
 
         <div className="signals-controls">
@@ -216,6 +239,7 @@ export default function SignalsPage() {
               {Object.entries(markets).map(([key, name]) => (
                 <option key={key} value={key}>
                   {name}
+                  {key === "paxg" ? " — temporarily unavailable" : ""}
                 </option>
               ))}
             </select>
@@ -248,10 +272,7 @@ export default function SignalsPage() {
           {skipped && (
             <section className="signals-card">
               <h2>Unavailable</h2>
-              <p>
-                PAXG perpetual swing is skipped because fewer than 1,000
-                completed daily candles are available.
-              </p>
+              <p>PAXG market data is temporarily unavailable.</p>
             </section>
           )}
 
@@ -266,7 +287,10 @@ export default function SignalsPage() {
             <section className="signals-card">
               <h2>Unavailable</h2>
               <p>{state.error}</p>
-              <p>Please try again. No direction is shown without both timeframes.</p>
+              <p>
+                Please try again. No direction is shown without both
+                timeframes.
+              </p>
             </section>
           )}
 
@@ -274,10 +298,21 @@ export default function SignalsPage() {
             <>
               <section className="signals-card signals-result">
                 <p className="signals-eyebrow">
-                  {markets[market]} · {styles[style].name}
+                  {markets[market]} · {styles[style].name} ·{" "}
+                  {state.readings[0].exchange}
                 </p>
 
-                <h2 style={{ color: state.combined.status === "down" ? "#ff6b6b" : undefined }}>{statusLabel(state.combined.status)}</h2>
+                <h2
+                  style={{
+                    color:
+                      state.combined.status === "down"
+                        ? "#ff6b6b"
+                        : undefined,
+                  }}
+                >
+                  {statusLabel(state.combined.status)}
+                </h2>
+
                 <p>{state.combined.reason}</p>
 
                 <p className="signals-note">
@@ -288,17 +323,35 @@ export default function SignalsPage() {
 
               <div className="signals-grid">
                 {state.readings.map((reading) => (
-                  <section className="signals-card" key={reading.interval}>
+                  <section
+                    className="signals-card"
+                    key={reading.interval}
+                  >
                     <h3>{reading.interval} timeframe</h3>
-                    <p className="signals-status" style={{ color: reading.result.status === "down" ? "#ff6b6b" : undefined }}>
+
+                    <p
+                      className="signals-status"
+                      style={{
+                        color:
+                          reading.result.status === "down"
+                            ? "#ff6b6b"
+                            : undefined,
+                      }}
+                    >
                       {statusLabel(reading.result.status)}
                     </p>
+
                     <p>{reading.result.reason}</p>
+                    <p>Data source: {reading.exchange}</p>
                     <p>Completed candles: {reading.candleCount}</p>
+
                     <p>
                       Latest candle closed:{" "}
-                      {formatTime(reading.result.latestCandleCloseTime)}
+                      {formatTime(
+                        reading.result.latestCandleCloseTime
+                      )}
                     </p>
+
                     <p>Data fetched: {formatTime(reading.fetchedAt)}</p>
                   </section>
                 ))}
@@ -309,13 +362,16 @@ export default function SignalsPage() {
 
         <section className="signals-disclaimer">
           <p>
-            Analysis uses estimated areas from historical candles—not actual
-            orders or liquidation data. Old or repeatedly swept areas may
-            still be included. Results have not been proven profitable.
+            Analysis uses estimated areas from historical candles—not
+            actual orders or liquidation data. Old or repeatedly swept
+            areas may still be included. Results have not been proven
+            profitable.
           </p>
+
           <p>
-            PAXG/USDT perpetual is not spot gold. Perpetual trading can involve
-            funding, leverage and liquidation risks. USDT is not USD.
+            PAXG/USDT perpetual is not spot gold. Perpetual trading can
+            involve funding, leverage and liquidation risks. USDT is not
+            USD.
           </p>
         </section>
       </div>

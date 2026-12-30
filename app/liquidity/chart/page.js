@@ -21,7 +21,20 @@ export default async function LiquidityChartPage({ searchParams }) {
     );
   }
 
+  if (market === "paxg") {
+    return (
+      <main className="lc-page">
+        <h1>PAXG temporarily unavailable</h1>
+        <p>PAXG market data is temporarily unavailable.</p>
+        <Link href="/liquidity">← Choose a market</Link>
+      </main>
+    );
+  }
+
   return (
-    <LiquidityChart market={market} marketName={marketNames[market]} />
+    <LiquidityChart
+      market={market}
+      marketName={`${marketNames[market]} · OKX`}
+    />
   );
 }
