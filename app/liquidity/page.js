@@ -17,6 +17,13 @@ const markets = [
     name: "ETH",
   },
   {
+    key: "xau",
+    symbol: "XAU/USDT",
+    badge: "Perpetual",
+    description: "Gold-related contract · OKX Perpetual",
+    name: "XAU",
+  },
+  {
     key: "paxg",
     symbol: "PAXG/USDT",
     badge: "Perpetual",
@@ -126,7 +133,7 @@ export default function LiquidityPage() {
                     <h2>{market.symbol}</h2>
                     <span
                       className={
-                        market.key === "paxg"
+                        (market.key === "paxg" || market.key === "xau")
                           ? "liq-badge liq-badge-gold"
                           : "liq-badge"
                       }
@@ -173,8 +180,9 @@ export default function LiquidityPage() {
 
         <p className="liq-disclaimer">
           Levels are experimental estimates from candle data, not actual
-          order or liquidation data. PAXG/USDT perpetual is not spot gold;
-          perpetual trading involves additional risks. USDT is not USD.
+          order or liquidation data. XAU/USDT perpetual is not PAXG or
+          spot gold. Perpetual trading can involve funding, leverage
+          and liquidation risks. USDT is not USD.
         </p>
       </div>
     </main>

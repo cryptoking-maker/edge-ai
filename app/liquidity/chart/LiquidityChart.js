@@ -125,6 +125,7 @@ async function fetchCandles(market, interval, signal) {
   const expectedMarket = {
     btc: "BTC/USDT Spot",
     eth: "ETH/USDT Spot",
+    xau: "XAU/USDT Perpetual",
   }[market];
 
   if (
@@ -668,7 +669,7 @@ export default function LiquidityChart({ market, marketName }) {
       </p>
 
       <p className="lc-note">
-        PAXG/USDT perpetual is not spot gold. Perpetual trading can involve
+        XAU/USDT perpetual is not PAXG or spot gold. Perpetual trading can involve
         funding, leverage and liquidation risks. USDT is not USD.
       </p>
     </main>

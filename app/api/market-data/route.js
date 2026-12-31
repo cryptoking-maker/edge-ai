@@ -10,6 +10,10 @@ const MARKETS = {
     name: "ETH/USDT Spot",
     instrument: "ETH-USDT",
   },
+  xau: {
+    name: "XAU/USDT Perpetual",
+    instrument: "XAU-USDT-SWAP",
+  },
 };
 
 const INTERVALS = {
@@ -226,7 +230,7 @@ export async function GET(request) {
     !Object.prototype.hasOwnProperty.call(MARKETS, marketKey)
   ) {
     return respond(
-      { error: "Choose a valid market: btc, eth, or paxg." },
+      { error: "Choose a valid market: btc, eth, xau, or paxg." },
       400
     );
   }

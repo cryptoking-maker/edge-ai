@@ -12,6 +12,7 @@ const { compareTimeframes } = comparisonModule;
 const markets = {
   btc: "BTC/USDT Spot",
   eth: "ETH/USDT Spot",
+  xau: "XAU/USDT Perpetual",
   paxg: "PAXG/USDT Perpetual",
 };
 
@@ -224,8 +225,9 @@ export default function SignalsPage() {
         <h1>Signals</h1>
 
         <p className="signals-intro">
-          Experimental rule-based analysis using completed OKX spot
-          candles for BTC/USDT and ETH/USDT. This is not financial
+          Experimental rule-based analysis using completed OKX candles:
+          BTC/USDT and ETH/USDT spot, and XAU/USDT perpetual.
+          This is not financial
           advice or a guaranteed trading signal.
         </p>
 
@@ -369,7 +371,7 @@ export default function SignalsPage() {
           </p>
 
           <p>
-            PAXG/USDT perpetual is not spot gold. Perpetual trading can
+            XAU/USDT perpetual is not PAXG or spot gold. Perpetual trading can
             involve funding, leverage and liquidation risks. USDT is not
             USD.
           </p>

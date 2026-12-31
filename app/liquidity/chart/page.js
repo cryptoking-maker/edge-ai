@@ -5,6 +5,7 @@ import "./chart.css";
 const marketNames = {
   btc: "BTC/USDT Spot",
   eth: "ETH/USDT Spot",
+  xau: "XAU/USDT Perpetual",
   paxg: "PAXG/USDT Perpetual",
 };
 
