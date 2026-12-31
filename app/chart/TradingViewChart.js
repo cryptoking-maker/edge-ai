@@ -3,9 +3,9 @@
 import { useEffect, useRef } from "react";
 
 export default function TradingViewChart({
-  symbol = "BINANCE:PAXGUSDT.P",
-  chartLabel = "PAXGUSDT.P",
-  attributionUrl = "https://www.tradingview.com/symbols/BINANCE-PAXGUSDT.P/",
+  symbol,
+  chartLabel,
+  attributionUrl,
 }) {
   const container = useRef(null);
 

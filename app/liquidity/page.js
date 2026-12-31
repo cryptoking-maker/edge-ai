@@ -23,14 +23,6 @@ const markets = [
     description: "Gold-related contract · OKX Perpetual",
     name: "XAU",
   },
-  {
-    key: "paxg",
-    symbol: "PAXG/USDT",
-    badge: "Perpetual",
-    description: "PAX Gold · Temporarily unavailable",
-    name: "PAXG",
-    unavailable: true,
-  },
 ];
 
 function MarketIcon({ market }) {
@@ -133,7 +125,7 @@ export default function LiquidityPage() {
                     <h2>{market.symbol}</h2>
                     <span
                       className={
-                        (market.key === "paxg" || market.key === "xau")
+                        market.key === "xau"
                           ? "liq-badge liq-badge-gold"
                           : "liq-badge"
                       }
@@ -145,24 +137,20 @@ export default function LiquidityPage() {
                   <p>{market.description}</p>
                 </div>
 
-                {!market.unavailable && (
-                  <Link
+                <Link
                     href={`/liquidity/chart?market=${market.key}`}
                     className="liq-chart-button"
                     aria-label={`Open ${market.symbol} ${market.badge} liquidity chart`}
                   >
                     Open Liquidity Chart <span aria-hidden="true">→</span>
-                  </Link>
-                )}
+                </Link>
               </div>
 
               <div className="liq-card-footer">
                 <span className="liq-info-icon" aria-hidden="true">
                   i
                 </span>
-                {market.unavailable
-                  ? "PAXG market data is temporarily unavailable"
-                  : `Explore estimated levels for ${market.name}`}
+                {`Explore estimated levels for ${market.name}`}
               </div>
             </article>
           ))}
@@ -180,8 +168,7 @@ export default function LiquidityPage() {
 
         <p className="liq-disclaimer">
           Levels are experimental estimates from candle data, not actual
-          order or liquidation data. XAU/USDT perpetual is not PAXG or
-          spot gold. Perpetual trading can involve funding, leverage
+          order or liquidation data. XAU/USDT perpetual is not spot gold. Perpetual trading can involve funding, leverage
           and liquidation risks. USDT is not USD.
         </p>
       </div>

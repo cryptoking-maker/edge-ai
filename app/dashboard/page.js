@@ -6,9 +6,9 @@ import "./dashboard.css";
 
 const charts = [
   {
-    key: "paxg",
-    name: "PAXG/USDT",
-    type: "Perpetual · Binance",
+    key: "xau",
+    name: "XAU/USDT",
+    type: "Perpetual · OKX",
     href: "/chart",
   },
   {
@@ -91,7 +91,7 @@ function DropIcon() {
 }
 
 function MarketIcon({ market }) {
-  if (market === "paxg") {
+  if (market === "xau") {
     return (
       <span className="dash-coin dash-coin-gold" aria-hidden="true">
         <svg viewBox="0 0 90 70" focusable="false">
@@ -271,7 +271,7 @@ export default async function DashboardPage() {
 
         <footer className="dash-footer">
           Educational purposes only. Trading involves risk.
-          PAXG/USDT perpetual is not spot gold.
+          XAU/USDT perpetual is not spot gold. Perpetual trading can involve funding, leverage and liquidation risks. USDT is not USD.
         </footer>
       </div>
     </main>

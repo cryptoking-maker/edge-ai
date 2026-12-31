@@ -5,11 +5,15 @@ export default function ChartPage() {
   return (
     <main className="chart-page">
       <header className="chart-header">
-        <strong>PAXG/USDT Perpetual</strong>
+        <strong>XAU/USDT Perpetual · OKX</strong>
         <Link href="/dashboard">Dashboard</Link>
       </header>
 
-      <TradingViewChart />
+      <TradingViewChart
+        symbol="OKX:XAUUSDT.P"
+        chartLabel="XAUUSDT Perpetual · OKX"
+        attributionUrl="https://www.tradingview.com/symbols/OKX-XAUUSDT.P/"
+      />
     </main>
   );
 }

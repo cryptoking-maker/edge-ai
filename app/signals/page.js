@@ -13,7 +13,6 @@ const markets = {
   btc: "BTC/USDT Spot",
   eth: "ETH/USDT Spot",
   xau: "XAU/USDT Perpetual",
-  paxg: "PAXG/USDT Perpetual",
 };
 
 const styles = {
@@ -123,7 +122,7 @@ export default function SignalsPage() {
   });
 
   const selectionKey = `${market}-${style}-${refresh}`;
-  const skipped = market === "paxg";
+  const skipped = market === "xau" && style === "swing";
 
   useEffect(() => {
     const controller = new AbortController();
@@ -131,7 +130,7 @@ export default function SignalsPage() {
 
     const key = `${market}-${style}-${refresh}`;
 
-    if (market === "paxg") {
+    if (market === "xau" && style === "swing") {
       setState({
         key,
         loading: false,
@@ -236,12 +235,17 @@ export default function SignalsPage() {
             Market
             <select
               value={market}
-              onChange={(event) => setMarket(event.target.value)}
+              onChange={(event) => {
+                const nextMarket = event.target.value;
+                setMarket(nextMarket);
+                if (nextMarket === "xau" && style === "swing") {
+                  setStyle("scalping");
+                }
+              }}
             >
               {Object.entries(markets).map(([key, name]) => (
                 <option key={key} value={key}>
                   {name}
-                  {key === "paxg" ? " — temporarily unavailable" : ""}
                 </option>
               ))}
             </select>
@@ -254,8 +258,15 @@ export default function SignalsPage() {
               onChange={(event) => setStyle(event.target.value)}
             >
               {Object.entries(styles).map(([key, item]) => (
-                <option key={key} value={key}>
+                <option
+                  key={key}
+                  value={key}
+                  disabled={market === "xau" && key === "swing"}
+                >
                   {item.name} ({item.intervals.join(" + ")})
+                  {market === "xau" && key === "swing"
+                    ? " — unavailable"
+                    : ""}
                 </option>
               ))}
             </select>
@@ -270,11 +281,17 @@ export default function SignalsPage() {
           </button>
         </div>
 
+        {market === "xau" && (
+          <p className="signals-note">
+            XAU Swing is temporarily disabled: fewer than 1,000
+            completed daily candles were available in our test.
+          </p>
+        )}
         <div aria-live="polite">
           {skipped && (
             <section className="signals-card">
               <h2>Unavailable</h2>
-              <p>PAXG market data is temporarily unavailable.</p>
+              <p>XAU Swing is temporarily unavailable.</p>
             </section>
           )}
 
@@ -371,7 +388,7 @@ export default function SignalsPage() {
           </p>
 
           <p>
-            XAU/USDT perpetual is not PAXG or spot gold. Perpetual trading can
+            XAU/USDT perpetual is not spot gold. Perpetual trading can
             involve funding, leverage and liquidation risks. USDT is not
             USD.
           </p>

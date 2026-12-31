@@ -6,7 +6,6 @@ const marketNames = {
   btc: "BTC/USDT Spot",
   eth: "ETH/USDT Spot",
   xau: "XAU/USDT Perpetual",
-  paxg: "PAXG/USDT Perpetual",
 };
 
 export default async function LiquidityChartPage({ searchParams }) {
@@ -22,15 +21,6 @@ export default async function LiquidityChartPage({ searchParams }) {
     );
   }
 
-  if (market === "paxg") {
-    return (
-      <main className="lc-page">
-        <h1>PAXG temporarily unavailable</h1>
-        <p>PAXG market data is temporarily unavailable.</p>
-        <Link href="/liquidity">← Choose a market</Link>
-      </main>
-    );
-  }
 
   return (
     <LiquidityChart

@@ -445,6 +445,7 @@ export default function LiquidityChart({ market, marketName }) {
   }, [market, style, interval, refresh]);
 
   function chooseStyle(nextStyle) {
+    if (market === "xau" && nextStyle === "swing") return;
 
     setStyle(nextStyle);
     setInterval(styles[nextStyle].intervals[0]);
@@ -486,6 +487,7 @@ export default function LiquidityChart({ market, marketName }) {
             key={key}
             type="button"
             className={style === key ? "lc-selected" : ""}
+            disabled={market === "xau" && key === "swing"}
             onClick={() => chooseStyle(key)}
           >
             {item.name}
@@ -494,6 +496,12 @@ export default function LiquidityChart({ market, marketName }) {
       </div>
 
 
+      {market === "xau" && (
+        <p className="lc-note">
+          XAU Swing is temporarily disabled: fewer than 1,000
+          completed daily candles were available in our test.
+        </p>
+      )}
       {style && (
         <>
           <p>Chart timeframe:</p>
@@ -669,7 +677,7 @@ export default function LiquidityChart({ market, marketName }) {
       </p>
 
       <p className="lc-note">
-        XAU/USDT perpetual is not PAXG or spot gold. Perpetual trading can involve
+        XAU/USDT perpetual is not spot gold. Perpetual trading can involve
         funding, leverage and liquidation risks. USDT is not USD.
       </p>
     </main>
